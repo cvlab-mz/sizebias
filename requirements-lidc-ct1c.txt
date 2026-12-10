@@ -1,0 +1,9 @@
+# Extra packages for the LIDC-IDRI and QIBA CT-1C scripts (data_prep/lidc_*.py, sizebias/lidc, data_prep/ct1c_readings.py).
+# Install after requirements.txt: pip install -r requirements-lidc-ct1c.txt
+pylidc==0.2.3
+setuptools==69.5.1          # pylidc 0.2.3 imports pkg_resources
+SQLAlchemy==2.1.9
+SimpleITK==2.5.7
+pydicom==3.0.2
+pandas==3.1.0
+xlrd>=2.0.1

@@ -1,0 +1,13 @@
+{
+ "description": "Reader parameters of the phantom, calibrated to the two observers of CHASE_DB1 (sizebias/phantom/calibrate.py, then sizebias/phantom/calibrate_scales.py over the noise scales mA and mB of readers A and B).",
+ "params": {
+  "tau_abs": 0.6048784722222222,
+  "tau_rel": 0.082650462962963,
+  "sig": 0.4032523148148148,
+  "c_B": 4.065393518518518e-05,
+  "p0_A": 0.2987934027777778,
+  "p0_B": 0.5930208333333333,
+  "mA": 1.7,
+  "mB": 0.1
+ }
+}

@@ -1,0 +1,6 @@
+# Core: estimators, phantom, width reader, retinal analyses, tests and example.
+# Versions pinned from the environment in which the analyses were run (Python 3.14).
+numpy==2.5.4
+scipy==1.18.1
+pillow==13.0.0
+scikit-image==0.26.0
