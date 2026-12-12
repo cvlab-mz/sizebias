@@ -19,7 +19,7 @@ The code estimates how a segmenter's size error (vessel width, nodule diameter) 
 | `sizebias/retina/`, `sizebias/lidc/`, `sizebias/ct1c/` | Readers of the retinal datasets, of LIDC-IDRI nodule crops and of QIBA CT-1C |
 | `configs/` | Folder settings (`paths.py`), the calibrated phantom parameters (`phantom/`) and the seeds of the reported experiments (`seeds.md`) |
 | `data_prep/` | Preparation of the public datasets: LIDC-IDRI export and cross-fitting split, per-nodule adequacy, CT-1C reading tables, the CHASE_DB1 observer statistics |
-| `experiments/` | One script per table of the article, named after it |
+| `experiments/` | The scripts of each table of the article, named after it; `text_*.py` for analyses reported in the text only |
 | `segmenter/` | The nnU-Net trainer of the LIDC-IDRI segmenter |
 | `example/` | A minimal example on simulated readings |
 | `tests/` | Unit tests of the width reader and the estimators |
@@ -81,7 +81,7 @@ python sizebias/phantom/cells.py 2000 20                  # regime 1.7/0.1 (cali
 for r in "1.05 0.50" "0.93 0.66" "1.52 0.76" "1.20 1.20"; do python sizebias/phantom/cells.py 2000 20 $r; done
 ```
 
-Every experiment script takes `--quick` (smallest setting, stated in its `--help`) and `--jobs N`. Quick runs write `results/<name>_quick.json` and never overwrite full results. Quick runs were tested on an Apple M3 laptop (8 cores, 16 GB). The quick commands assume the quick phantom cells of the Quick start; the Table 2, S2 and coverage quick runs also need the curvature -1.0 cells:
+Every experiment script takes `--quick` (smallest setting, stated in its `--help`), and the scripts that run in parallel take `--jobs N`. Quick runs write `results/<name>_quick.json` and never overwrite full results. Quick runs were tested on an Apple M3 laptop (8 cores, 16 GB). The quick commands assume the quick phantom cells of the Quick start; the Table 2, S1 and S2 quick runs also need the curvature -1.0 cells:
 
 ```bash
 SIZEBIAS_CURVS=-1.0 python sizebias/phantom/cells.py 2000 2 1.05 0.50
@@ -90,23 +90,26 @@ python sizebias/phantom/score_cells.py "s2000_mA1.05_mB0.50_c-1.0_b*" mem2_30 gs
 
 | Table | Script(s) | Command (full run) |
 |---|---|---|
-| 1 Phantom, reader A's scale | `table1_phantom_accuracy.py`, `table1_common_practice.py` | `python experiments/table1_phantom_accuracy.py`; `python experiments/table1_common_practice.py` |
+| 1 Phantom, reader A's scale | `table1_phantom_accuracy.py`, `table1_common_practice.py`, `table1_gain_spread.py`, `table1_shrinkage_weight.py` | `python experiments/table1_phantom_accuracy.py`; `python experiments/table1_common_practice.py`; then `python experiments/table1_gain_spread.py`; `python experiments/table1_shrinkage_weight.py` |
 | 2 Phantom, reader-average scale | `table2_reader_average.py`, `table2_model_fits.py`, `table2_robust_truth.py` | `python experiments/table2_model_fits.py fit`; `python experiments/table2_robust_truth.py truths`, `meanbin-cache`, `summary`; `python experiments/table2_reader_average.py cells`, `fit`, `summary` |
 | 3 Linear comparators and ablation | `table3_linear_comparators.py`, `table3_ablation.py` | `python experiments/table3_linear_comparators.py`; `python experiments/table3_ablation.py` |
 | 4 Recovery of the readers' curves | `table4_curve_recovery.py` | `python experiments/table4_curve_recovery.py` |
-| 5 Robustness | `table5_robustness.py` | `python experiments/table5_robustness.py check`, `cells`, `fit`, `anchor`, `summary` |
+| 5 Robustness | `table5_robustness.py`, `table5_shared_error.py` | `python experiments/table5_robustness.py check`, `cells`, `fit`, `anchor`, `summary`; then, after the Table 2 fits and `text_gross_errors.py`: `python experiments/table5_shared_error.py check`, `cells`, `fit`, `summary` |
 | 6 Real-data checks under violations | `table6_consistency_checks.py` | `python experiments/table6_consistency_checks.py cells`, `anchor`, `summary` |
-| 7 Retinal datasets | `table7_retina.py`, `table7_retina_checks.py`, `table7_retina_ranking.py`, `table7_retina_support.py` | `python experiments/table7_retina.py run --boot 1000`, then `summary`; the other three as listed |
-| 8 LIDC-IDRI bias | `table8_lidc.py`, `table8_lidc_overlap.py` | `python experiments/table8_lidc.py run --sample <primary\|
-| 9 LIDC-IDRI size bands | `table9_lidc_bands.py`, `table9_lidc_near_threshold.py`, `table9_lidc_extended.py` | after Table 8: `python experiments/table9_lidc_bands.py`; `python experiments/table9_lidc_near_threshold.py`; `python experiments/table9_lidc_extended.py run` |
+| 7 Retinal datasets | `table7_retina.py`, `table7_retina_failed_draws.py`, `table7_retina_checks.py`, `table7_retina_ranking.py`, `table7_retina_support.py` | `python experiments/table7_retina.py run --boot 1000`, then `summary`, then `python experiments/table7_retina_failed_draws.py`; the other three as listed |
+| 8 LIDC-IDRI bias | `table8_lidc.py`, `table8_lidc_overlap.py` | `python experiments/table8_lidc.py run --sample <primary\|sens\|ge3\|eq3\|eq4> --boot 2000 --slim`; `python experiments/table8_lidc_overlap.py` |
+| 9 LIDC-IDRI size bands | `table9_lidc_bands.py` | after Table 8: `python experiments/table9_lidc_bands.py run`, then `summary`; `check` after `tableS6_lidc_extended.py run` |
 | S1 Coverage of the bootstrap intervals | `tableS1_interval_coverage.py` | `binning`, `model`, `summary` |
-| S3 Biased anchor, two sampling rules | `tableS3_oracle_sampling.py` | `check`, `cells`, `fit`, `summary` |
+| S2 Alternative scoring | `tableS2_common_support.py`, `tableS2_mean_based.py` | after Table 2: `python experiments/tableS2_common_support.py`; `python experiments/tableS2_mean_based.py` |
+| S3 Biased anchor, two sampling rules; shared reader error | `tableS3_oracle_sampling.py`, `table5_shared_error.py` | `python experiments/tableS3_oracle_sampling.py check`, `cells`, `fit`, `summary`; lower panel: `table5_shared_error.py` as for Table 5 |
 | S4 Further segmenters | `tableS4_computed_segmenters.py`, `tableS4_further_segmenters.py`, `tableS4_bias_shapes.py` | `cells`, `fit`, `summary` of each |
-| S5 Retinal model-free contrasts | `tableS5_retina_model_free.py` | after Table 7: `python experiments/tableS5_retina_model_free.py` |
-| S6 LIDC-IDRI tuning | `tableS6_lidc_tuning.py` | `python experiments/tableS6_lidc_tuning.py` |
-| S7 LIDC-IDRI by number of readers | `table8_lidc.py`, `table9_lidc_extended.py` | samples `eq3`, `eq4`, `ge3` of Table 8, then `table9_lidc_extended.py run` |
+| S5 Retinal model-free contrasts and ranking intervals | `tableS5_retina_model_free.py`, `tableS5_retina_ranking_intervals.py` | after Table 7: `python experiments/tableS5_retina_model_free.py`; `python experiments/tableS5_retina_ranking_intervals.py` |
+| S6 LIDC-IDRI further results | `table8_lidc.py`, `tableS6_lidc_tuning.py`, `tableS6_lidc_extended.py` | samples `primary` and `sens` of Table 8; `python experiments/tableS6_lidc_tuning.py`; `python experiments/tableS6_lidc_extended.py run` |
+| S7 LIDC-IDRI by number of readers | `table8_lidc.py` | samples `eq3`, `eq4`, `ge3` of Table 8 |
 | S8 QIBA CT-1C, known truth | `data_prep/ct1c_readings.py`, `tableS8_ct1c.py` | `python data_prep/ct1c_readings.py index`, `reads`, `masks`, `collect`; `python experiments/tableS8_ct1c.py run` |
-| Text: ranking, NGSE benchmark | `text_phantom_ranking.py`, `text_ngse_benchmark.py` | as listed by `--help` |
+| Text: phantom | `text_phantom_ranking.py`, `text_ranking_scales.py`, `text_ngse_benchmark.py`, `text_gross_errors.py`, `text_combination_covariance.py`, `text_smoothing_bias.py`, `text_bin_count.py` | `python experiments/text_phantom_ranking.py check`, `cells`, `fit`, `summary`, then `python experiments/text_ranking_scales.py`; the others as listed by `--help` (after Tables 1, 2 and 5) |
+| Text: retinal datasets | `text_retina_near_gaussian.py`, `text_retina_dice.py`, `sizebias/retina/real_data.py` | after Table 7: `python experiments/text_retina_near_gaussian.py`; `python experiments/text_retina_dice.py`; loss comparison: `python sizebias/retina/real_data.py --boot 0`, again with `--sets drive` and with `--sets fovea` |
+| Text: LIDC-IDRI | `text_lidc_detection.py`, `tableS6_lidc_extended.py`, `data_prep/lidc_adequacy.py` | after Tables 8 and 9: `python experiments/text_lidc_detection.py --adequacy <fold 0 json> <fold 1 json>`; iterations, covariance and one-slot contrast from `tableS6_lidc_extended.py run` |
 
 The phantom parameters in `configs/phantom/` were calibrated on CHASE_DB1 with `data_prep/chase_targets.py`, `sizebias/phantom/calibrate.py` and `sizebias/phantom/calibrate_scales.py`; rerunning these is optional.
 

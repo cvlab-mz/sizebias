@@ -216,7 +216,7 @@ def summary():
     lines = [f"CHECK {'OK' if 0.90 <= sc <= 0.95 else 'FAIL'}: percentile interval for a mean of 20 normal clusters, 200 resamples: coverage {sc:.3f} (expected about 0.93)"]
     res = {"sim_check": sc, "arms": {}, "binning": {}}
     for i, (r, kimg) in enumerate(ARMS):
-        rows, caps = [], 0
+        rows, caps, caps_model = [], 0, np.zeros(2, int)
         for k in range(NBLK):
             per = []
             for c in C2:
@@ -228,6 +228,7 @@ def summary():
                 T = pop_targets(REGIMES[r], c, k, kimg)
                 supA, supM = NT.support(px0, "A"), NT.support(px0, "avg")
                 caps += int((z["iters"] >= 300).sum())
+                caps_model += (z["iters"] >= 300).sum(0)
                 own = bin_curves(px0)                           # check: row 0 of the draw file is the cell itself
                 res.setdefault("row0_check", 0.0)
                 res["row0_check"] = max(res["row0_check"], max(float(np.nanmax(np.abs(own[q] - z[q][0]))) for q in own))
@@ -246,6 +247,7 @@ def summary():
         keys = list(rows[0])
         e = summarise(rows, keys, len(rows))
         e["blocks"], e["images"], e["cap_hits"] = len(rows), kimg, caps
+        e["cap_hits_by_model"] = {"nu4": int(caps_model[0]), "nu30": int(caps_model[1])}
         res["arms"][r] = e
         lines.append(f"{r} ({kimg} images, {len(rows)} blocks, curvatures {', '.join(C2)}, {B} resamples; rows at the EM iteration limit {caps}):")
         for q in keys:

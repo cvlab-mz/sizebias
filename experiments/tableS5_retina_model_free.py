@@ -4,7 +4,8 @@ Contrast per observer R (other observer Q): the curve of S - R binned on R (12 q
 the instrumental estimator with R as anchor and Q as instrument (S - R in 15 quantile bins of Q, placed at the mean of
 R), on R's scale. No model enters.
 Inputs: readings of experiments/table7_retina.py (segmenter run dice1; A = anchor of table7_retina.ANCHOR, B = the other observer)
-and its model-based summaries <results>/real_boot_<set>.json (python experiments/table7_retina.py run, then summary).
+and its model-based summaries <results>/real_boot_<set>.json (python experiments/table7_retina.py run, then summary,
+then python experiments/table7_retina_failed_draws.py; a dataset with failed draws is read from real_boot_<set>_excl.json).
 Ranges: grid 2-12 px (FOVEA 2-24 px), step 0.25 px; evaluated widths = supported grid widths (5th-95th percentile of
 the two-observer mean over triple-read locations, as table7_retina.py) at which both point curves are defined.
 Bootstrap: 1,000 image resamples with the seeds of table7_retina.py (default_rng([20261124, b])), binning only.
@@ -18,7 +19,8 @@ Checks (stop on failure): binned curves equal the point curves of table7_retina.
 by two code paths; with the instrument equal to the anchor and 12 bins the contrast is zero.
 Output: <results>/retina_model_free.{json,txt}.
 Usage: python experiments/tableS5_retina_model_free.py [--boot 1000] [--sets stare,chasedb1,drive,fovea] [--quick]
-  --quick: STARE only, 20 resamples (needs: python experiments/table7_retina.py summary --quick).
+  --quick: STARE only, 20 resamples (needs: python experiments/table7_retina.py summary --quick and
+           python experiments/table7_retina_failed_draws.py --quick).
 """
 import argparse, json, pathlib, sys
 
@@ -28,6 +30,7 @@ ROOT = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "configs
 sys.path[:0] = [str(ROOT / d) for d in ("sizebias/estimators", "sizebias/phantom", "sizebias/width", "sizebias/lidc", "sizebias/retina",
                                          "sizebias/ct1c", "experiments", "data_prep", "configs")]
 import table7_retina as RB  # noqa: E402
+from table7_retina_failed_draws import summary_path  # noqa: E402
 import paths  # noqa: E402
 
 SETS = ("stare", "chasedb1", "drive", "fovea")
@@ -104,7 +107,7 @@ def checks(name, px, G, mbs):
 
 
 def analyse(name, boot, tag=""):
-    f = paths.RESULTS / f"real_boot_{name}{tag}.json"
+    f = summary_path(name, tag)                       # the summary without failed draws where there are any
     if not f.exists():
         sys.exit(f"{f} not found. Run first: python experiments/table7_retina.py run --sets {name}, then "
                  f"python experiments/table7_retina.py summary --sets {name}" + (" (both with --quick)" if tag else ""))
